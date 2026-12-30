@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiSlop: free Mac apps, 100% slop</title>
+<meta name="description" content="Free, open source Mac apps. Crowsnest, Moorenest, Earshot, Big Brother and Launcher are coming soon.">
+<link rel="icon" href="img/pislop.png" sizes="256x256" type="image/png">
+<link rel="icon" href="img/pislop.svg" sizes="any" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+.theme-switch{position:fixed;top:10px;right:10px;z-index:20;display:grid;place-items:center;width:46px;height:46px;padding:0;background:#c0c0c0;border:3px outset #fff;border-radius:0;cursor:pointer}
+.theme-switch:hover{background:#d4d4d4}
+.theme-switch:active{border-style:inset;background:#b0b0b0}.theme-switch:active svg{transform:translate(1px,1px)}
+.theme-switch svg{width:32px;height:32px}
+</style>
+<script>
+const THEMES={
+  light:['Light','<path fill="#000" d="M7 0h2v1h-2zM7 1h2v1h-2zM2 2h2v1h-2zM12 2h2v1h-2zM2 3h3v1h-3zM6 3h4v1h-4zM11 3h3v1h-3zM3 4h3v1h-3zM10 4h3v1h-3zM4 5h1v1h-1zM11 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM0 7h2v1h-2zM3 7h1v1h-1zM12 7h1v1h-1zM14 7h2v1h-2zM0 8h2v1h-2zM3 8h1v1h-1zM12 8h1v1h-1zM14 8h2v1h-2zM3 9h1v1h-1zM12 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM3 11h3v1h-3zM10 11h3v1h-3zM2 12h3v1h-3zM6 12h4v1h-4zM11 12h3v1h-3zM2 13h2v1h-2zM12 13h2v1h-2zM7 14h2v1h-2zM7 15h2v1h-2z"/><path fill="#ffd800" d="M6 4h4v1h-4zM5 5h6v1h-6zM4 6h2v1h-2zM7 6h5v1h-5zM4 7h1v1h-1zM6 7h6v1h-6zM4 8h8v1h-8zM4 9h8v1h-8zM5 10h6v1h-6zM6 11h4v1h-4z"/><path fill="#fff" d="M6 6h1v1h-1zM5 7h1v1h-1z"/>'],
+  dark:['Dark','<path fill="#000" d="M5 1h5v1h-5zM3 2h2v1h-2zM8 2h2v1h-2zM2 3h1v1h-1zM7 3h2v1h-2zM2 4h1v1h-1zM6 4h2v1h-2zM12 4h1v1h-1zM1 5h1v1h-1zM6 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM6 6h1v1h-1zM12 6h1v1h-1zM1 7h1v1h-1zM6 7h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM1 9h1v1h-1zM8 9h2v1h-2zM13 9h2v1h-2zM2 10h1v1h-1zM10 10h3v1h-3zM14 10h1v1h-1zM2 11h1v1h-1zM14 11h1v1h-1zM3 12h2v1h-2zM12 12h2v1h-2zM5 13h2v1h-2zM10 13h2v1h-2zM7 14h3v1h-3z"/><path fill="#ffd800" d="M5 2h3v1h-3zM3 3h4v1h-4zM3 4h3v1h-3zM2 5h4v1h-4zM2 6h4v1h-4zM2 7h4v1h-4zM2 8h5v1h-5zM2 9h6v1h-6zM3 10h7v1h-7zM13 10h1v1h-1zM3 11h11v1h-11zM5 12h7v1h-7zM7 13h3v1h-3z"/><path fill="#fff" d="M12 5h1v1h-1z"/>'],
+  device:['Device','<path fill="#000" d="M1 0h14v1h-14zM1 1h1v1h-1zM14 1h1v1h-1zM1 2h1v1h-1zM3 2h10v1h-10zM14 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM3 8h10v1h-10zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h14v1h-14zM5 11h1v1h-1zM10 11h1v1h-1zM2 12h12v1h-12zM1 13h1v1h-1zM14 13h1v1h-1zM1 14h1v1h-1zM14 14h1v1h-1zM1 15h14v1h-14z"/><path fill="#dcdcdc" d="M2 1h12v1h-12zM2 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h9v1h-9zM12 9h2v1h-2zM6 11h4v1h-4zM2 13h12v1h-12zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h2v1h-2z"/><path fill="#0a0ac8" d="M4 3h8v1h-8zM4 4h1v1h-1zM7 4h5v1h-5zM4 5h1v1h-1zM6 5h6v1h-6zM4 6h8v1h-8zM4 7h8v1h-8z"/><path fill="#fff" d="M5 4h2v1h-2zM5 5h1v1h-1zM3 14h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1z"/><path fill="#00a000" d="M11 9h1v1h-1z"/>'],
+};
+const THEME_ORDER=Object.keys(THEMES);
+let theme='light';
+try{const saved=localStorage.getItem('theme');if(THEMES[saved])theme=saved}catch{}
+const afterTheme=()=>THEME_ORDER[(THEME_ORDER.indexOf(theme)+1)%THEME_ORDER.length];
+function showTheme(){
+  const root=document.documentElement,button=document.querySelector('.theme-switch');
+  if(theme==='device')delete root.dataset.theme;else root.dataset.theme=theme;
+  if(!button)return;
+  const [name,icon]=THEMES[theme];
+  button.innerHTML=`<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${icon}</svg>`;
+  button.title=`Theme: ${name}. Click for ${THEMES[afterTheme()][0]}`;
+  button.setAttribute('aria-label',button.title);
+}
+showTheme();
+</script>
+<style>
+/* Light is the Windows sky, dark is outer space. */
+:root{
+  --ink:light-dark(#000,#fff); --paper:light-dark(#fff,#000050); --cream:light-dark(#ffffcc,#1c0040);
+  --link:light-dark(#0000ee,#00ffff); --seen:light-dark(#551a8b,#ff9cff); --head:light-dark(#c00078,#ffff00);
+  --grey:light-dark(#c0c0c0,#4a4a5c); --hi:light-dark(#fff,#9a9ab4); --lo:light-dark(#6b6b6b,#15151f);
+  --bar1:light-dark(#000080,#7a00a8); --bar2:light-dark(#1084d0,#ff2ea6);
+  --red:#ff1744; --cyan:#00e5ff; --blue:#0a0ac8;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font:17px/1.45 "Times New Roman",Times,serif;overflow-x:hidden;
+  background-color:light-dark(#6db9f2,#000);
+  background-image:
+    radial-gradient(ellipse 70px 26px at 90px 80px,light-dark(#fff,transparent) 60%,transparent 62%),
+    radial-gradient(ellipse 42px 30px at 74px 64px,light-dark(#fff,transparent) 60%,transparent 62%),
+    radial-gradient(ellipse 60px 20px at 290px 230px,light-dark(#e6f5ff,transparent) 60%,transparent 62%),
+    radial-gradient(ellipse 34px 26px at 304px 216px,light-dark(#e6f5ff,transparent) 60%,transparent 62%),
+    radial-gradient(circle at 40px 190px,light-dark(transparent,#fff) 1.5px,transparent 2px),
+    radial-gradient(circle at 210px 60px,light-dark(transparent,#ff0) 1.5px,transparent 2px),
+    radial-gradient(circle at 330px 120px,light-dark(transparent,#fff) 1px,transparent 1.6px),
+    radial-gradient(circle at 150px 290px,light-dark(transparent,#0ff) 1.5px,transparent 2px),
+    radial-gradient(circle at 260px 330px,light-dark(transparent,#fff) 1px,transparent 1.6px);
+  background-size:380px 360px}
+a{color:var(--link)} a:visited{color:var(--seen)} a:hover{color:#fff;background:#c00078}
+:focus-visible{outline:3px dashed var(--head);outline-offset:3px}
+img{max-width:100%;height:auto}
+
+/* The glitch. "Not enough slop?" itself is never touched, so the page can always be fixed. */
+.glitch :is(header,.ticker,.sign,.box:not(#slop),footer){filter:url(#tear);transform:translateX(var(--x,0)) skewX(var(--k,0deg))}
+.glitch :is(h1,h1 span){filter:none}
+#error{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:15;width:min(430px,calc(100vw - 24px));margin:0;padding:4px;color:#000;background:#c0c0c0;border:3px outset #fff;box-shadow:14px 14px 0 -2px #c0c0c0,14px 14px 0 0 #000,28px 28px 0 -2px #c0c0c0,28px 28px 0 0 #000}
+#error h2{margin:0;padding:4px 9px;font:700 16px/1.4 Verdana,Geneva,sans-serif;color:#fff;background:linear-gradient(90deg,#000080,#1084d0)}
+#error div{padding:16px;text-align:center;font:15px/1.5 Verdana,Geneva,sans-serif}#error p{margin:0 0 14px}
+
+header{position:relative;text-align:center;padding:52px 16px 18px}
+h1{margin:0;font:400 clamp(76px,20vw,190px)/.95 Impact,"Arial Black",sans-serif;letter-spacing:.01em;transform:perspective(600px) rotateX(18deg) skewX(-5deg);filter:url(#brand)}
+h1 span{background:linear-gradient(#f7ff5c,#ffb300 34%,#ff2ea6 62%,#7a00ff);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(1px 1px 0 #000) drop-shadow(3px 3px 0 #0a0ac8) drop-shadow(3px 3px 0 #0a0ac8) drop-shadow(3px 3px 0 #000060);padding:0 .08em}
+header p{display:inline-block;margin:20px 0 0;padding:4px 14px;font:700 clamp(18px,3.4vw,27px)/1.3 "Comic Sans MS","Comic Sans",cursive;background:#000;color:#0f0;border:3px ridge #0f0}
+
+.ticker{max-width:940px;margin:0 auto 16px;overflow:hidden;background:#000080;color:#ff0;border:3px inset #c0c0c0;font:700 17px/1.9 "Courier New",monospace;white-space:nowrap}
+.ticker span{display:inline-block;padding-left:100%;animation:run 26s linear infinite}
+.ticker:hover span{animation-play-state:paused}
+@keyframes run{to{transform:translateX(-100%)}}
+
+.page{max-width:940px;margin:0 auto;padding:0 10px 30px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:start}
+.box{background:var(--grey);border:3px outset var(--hi);border-color:var(--hi) var(--lo) var(--lo) var(--hi);padding:4px}
+.box>h2,.box>h3{margin:0;padding:4px 9px;font:700 16px/1.4 Verdana,Geneva,sans-serif;color:#fff;background:linear-gradient(90deg,var(--bar1),var(--bar2))}
+.in{background:var(--paper);border:2px inset var(--hi);padding:12px 14px;margin-top:4px}
+.in>:first-child{margin-top:0}.in>:last-child{margin-bottom:0}
+aside,main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+nav ul{list-style:none;margin:0;padding:0}
+nav li{padding:3px 0 3px 22px;position:relative;font-size:18px}
+nav li::before{content:"";position:absolute;left:4px;top:11px;width:9px;height:9px;background:light-dark(var(--blue),#fff);box-shadow:-3px 0 0 var(--cyan),3px 0 0 var(--red)}
+aside .in{text-align:center} aside nav.in{text-align:left}
+.digits{display:inline-flex;border:3px inset #c0c0c0;background:#000;padding:3px}
+.digits b{font:700 23px/1 "Courier New",monospace;color:#0f0;padding:3px 4px;border-right:1px solid #274d27}.digits b:last-child{border:0}
+aside p{margin:8px 0 0;font-size:15px;line-height:1.35}
+
+main h2.sign{margin:8px 0 0;text-align:center;font:700 clamp(26px,5vw,36px)/1.2 "Comic Sans MS","Comic Sans",cursive;color:var(--head);background:var(--paper);border:4px ridge #8f8fff;padding:5px 10px}
+.app{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:start}
+.app p{margin:0 0 10px}.app ul{margin:0 0 12px;padding-left:22px}
+.app .caution{padding:7px 10px;background:#ffd800;color:#000;border:2px solid #000}
+.new{display:inline-block;margin-left:8px;padding:0 7px;background:#ff0;color:#c00000;font:700 13px/1.5 Verdana,sans-serif;transform:rotate(-6deg);border:1px solid #c00000}
+.btn{display:inline-block;padding:7px 15px;font:700 15px/1.3 Verdana,Geneva,sans-serif;color:#000;text-decoration:none;cursor:pointer;background:#c0c0c0;border:3px outset #fff}
+a.btn:visited{color:#000}.btn:hover{background:#ff0;color:#000}.btn:active{border-style:inset}.btn[hidden]{display:none}.btn:disabled{opacity:.6;cursor:default}
+
+pre{margin:10px 0;padding:10px 12px;overflow-x:auto;background:#000;color:#0f0;border:3px inset #c0c0c0;font:700 14px/1.6 "Courier New",monospace}
+textarea{width:100%;height:76px;font:13px/1.4 "Courier New",monospace;background:light-dark(#fff,#000);color:var(--ink);border:3px inset #c0c0c0;padding:6px;resize:vertical}
+.pair{display:flex;gap:16px;align-items:center}.pair>div{flex:1;min-width:0}.pair p{margin:0 0 8px}
+.slopbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+#more{font-size:20px;background:var(--blue);color:#fff;border-color:#8f8fff #000050 #000050 #8f8fff;padding:11px 24px;text-shadow:-2px 0 #0090b0,2px 0 #d0103a}#more:hover{background:#0000ff;color:#fff}
+#slopped{flex-basis:100%;margin:0;text-align:center}
+footer{text-align:center;padding:4px 10px 46px}
+footer p{display:inline-block;margin:12px 0 0;padding:5px 14px;background:var(--paper);border:2px inset var(--hi);font-size:16px}
+@media(max-width:720px){.page{grid-template-columns:minmax(0,1fr)}main{order:-1}header{padding-top:62px}h1{filter:url(#brand-small)}.glitch h1{filter:none}}
+@media(max-width:520px){.app{grid-template-columns:72px minmax(0,1fr);gap:12px}.pair{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ticker{white-space:normal;padding:0 10px}.ticker span{padding:0;animation:none}}
+</style>
+</head>
+<body id="top">
+<button type="button" class="theme-switch"></button>
+<script>
+document.querySelector('.theme-switch').onclick=()=>{theme=afterTheme();try{localStorage.setItem('theme',theme)}catch{}showTheme()};
+showTheme();
+</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="tear" x="-10%" width="120%" y="0" height="100%" color-interpolation-filters="sRGB">
+  <feTurbulence id="noise" type="fractalNoise" baseFrequency="0.0001 0.02" numOctaves="1" seed="1"/>
+  <feComponentTransfer result="bands"><feFuncR type="discrete" tableValues=".5 .5 .5 .1 .5 .9 .5 .3 .5 .5"/><feFuncG type="discrete" tableValues=".5 .5"/><feFuncA type="discrete" tableValues="1 1"/></feComponentTransfer>
+  <feDisplacementMap id="shift" in="SourceGraphic" in2="bands" scale="0" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+  <feColorMatrix in="torn" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/><feOffset id="red" dx="0" result="r"/>
+  <feColorMatrix in="torn" values="0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/><feOffset id="cyan" dx="0" result="c"/>
+  <feBlend in="r" in2="c" mode="screen"/></filter><filter id="brand" x="-10%" width="120%" y="0" height="100%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency="0.0001 0.035" numOctaves="1" seed="7"/>
+  <feComponentTransfer result="bands"><feFuncR type="discrete" tableValues=".5 .5 .5 .1 .5 .9 .5 .3 .5 .5"/><feFuncG type="discrete" tableValues=".5 .5"/><feFuncA type="discrete" tableValues="1 1"/></feComponentTransfer>
+  <feDisplacementMap in="SourceGraphic" in2="bands" scale="34" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+  <feColorMatrix in="torn" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/><feOffset dx="-3" result="r"/>
+  <feColorMatrix in="torn" values="0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/><feOffset dx="3" result="c"/>
+  <feBlend in="r" in2="c" mode="screen"/></filter>
+<filter id="brand-small" x="-10%" width="120%" y="0" height="100%" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency="0.0001 0.06" numOctaves="1" seed="7"/>
+  <feComponentTransfer result="bands"><feFuncR type="discrete" tableValues=".5 .5 .5 .1 .5 .9 .5 .3 .5 .5"/><feFuncG type="discrete" tableValues=".5 .5"/><feFuncA type="discrete" tableValues="1 1"/></feComponentTransfer>
+  <feDisplacementMap in="SourceGraphic" in2="bands" scale="13" xChannelSelector="R" yChannelSelector="G" result="torn"/>
+  <feColorMatrix in="torn" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/><feOffset dx="-1.5" result="r"/>
+  <feColorMatrix in="torn" values="0 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/><feOffset dx="1.5" result="c"/>
+  <feBlend in="r" in2="c" mode="screen"/></filter></svg>
+<section id="error" role="alertdialog" aria-labelledby="error-title" aria-describedby="error-text" hidden><h2 id="error-title">PISLOP.EXE</h2><div><p id="error-text">This page has performed an illegal slop and will be shut down.</p><button class="btn" id="ok" type="button">OK, fix it</button></div></section>
+
+<header>
+  <h1><span>PiSlop</span></h1><br>
+  <p>Free Mac apps. 100% open source. 100% slop.</p>
+</header>
+
+<div class="ticker"><span>Welcome to PiSlop!!! Crowsnest, Moorenest, Earshot, Big Brother and Launcher are coming soon. Do not adjust your monitor. Thank you for surfing by!</span></div>
+
+<div class="page">
+<aside>
+  <div class="box"><h2>Go to</h2><nav class="in" aria-label="Sections"><ul>
+    <li><a href="#apps">The apps</a></li><li><a href="#slop">More slop</a></li><li><a href="#link">Link to us</a></li><li><a href="https://github.com/pislopcom">GitHub</a></li></ul></nav></div>
+  <div class="box"><h2>Counter</h2><div class="in"><span class="digits" id="count" role="img" aria-label="Visits">000001</span><p>That’s how often <em>you</em> have been here. We don’t count anybody else.</p></div></div>
+  <div class="box"><h2>Slop webring</h2><div class="in"><a href="#top">Previous</a> | <a href="#top">Random</a> | <a href="#top">Next</a><p>Members: 1</p></div></div>
+  <div class="box"><div class="in"><img src="img/slop-seal.png" width="164" height="152" alt="PiSlop seal: 100% certified slop, open source"></div></div>
+</aside>
+
+<main>
+  <h2 class="sign" id="apps">Coming soon!</h2>
+  <section class="box"><h3>Crowsnest</h3><div class="in app">
+    <img src="img/crowsnest.png" width="128" height="128" alt="">
+    <div><p><b>Keeps an eye on your whole Mac.</b><span class="new">Soon!</span></p>
+    <ul><li>See your network, storage, battery, ports and memory in one window</li><li>Know when Claude Code and Codex are done</li><li>Keep the Mac awake while they work, even with the lid closed</li></ul></div></div></section>
+  <section class="box"><h3>Moorenest</h3><div class="in app">
+    <img src="img/moorenest.png" width="128" height="128" alt="">
+    <div><p><b>Tells you when somebody changes your DNS.</b><span class="new">Soon!</span></p>
+    <ul><li>Remembers the records of your domains and notifies you when one changes</li><li>Sees every record with a read-only Porkbun or Cloudflare key</li><li>Sits quietly in the background between checks</li></ul></div></div></section>
+  <section class="box"><h3>Earshot</h3><div class="in app">
+    <img src="img/earshot.png" width="128" height="128" alt="">
+    <div><p><b>Lets you choose an output for each supported app.</b><span class="new">Soon!</span></p>
+    <ul><li>Music to the speakers, the call to your headphones</li><li>Remembers your choices when an app or output comes back</li><li>Never stores sound, and macOS keeps it off the network</li></ul>
+    <p class="caution"><b>Caution:</b> sound can suddenly be loud. Turn the volume down and take your headphones off before you choose an output. This is an early version.</p></div></div></section>
+  <section class="box"><h3>Big Brother</h3><div class="in app">
+    <img src="img/bigbrother.png" width="128" height="128" alt="">
+    <div><p><b>Watches who watches you.</b><span class="new">Soon!</span></p>
+    <ul><li>Shows which apps used your camera, and when</li><li>Blocks the camera for every app with one switch</li><li>Cuts off the apps you disallow</li></ul>
+    <p class="caution"><b>Warning:</b> this is software, not a hardware switch. When it really matters, cover the lens.</p></div></div></section>
+  <section class="box"><h3>Launcher</h3><div class="in app">
+    <img src="img/launcher.png" width="128" height="128" alt="">
+    <div><p><b>Finds everything on your Mac from one search.</b><span class="new">Soon!</span></p>
+    <ul><li>Apps, windows, files, settings and browser tabs, in a few milliseconds</li><li>Go to any window with one key</li><li>Put windows in halves, thirds, corners or a grid, only when you ask</li></ul></div></div></section>
+
+  <section class="box" id="slop"><h2>Not enough slop?</h2><div class="in slopbox">
+    <button class="btn" id="more" type="button">Add more slop</button><button class="btn" id="wipe" type="button" hidden>Fix the page</button>
+    <p id="slopped" role="status">This page still works.</p></div></section>
+
+  <section class="box" id="link"><h2>Link to us</h2><div class="in pair">
+    <picture><source srcset="img/pislop-button-still.png" media="(prefers-reduced-motion:reduce)"><img src="img/pislop-button.gif" width="88" height="31" alt="PiSlop button"></picture>
+    <div><p>Copy this to your homepage:</p>
+    <textarea readonly aria-label="HTML for the button">&lt;a href="https://pislop.com"&gt;&lt;img src="https://pislop.com/img/pislop-button.gif" width="88" height="31" alt="PiSlop"&gt;&lt;/a&gt;</textarea></div></div></section>
+</main>
+</div>
+
+<footer>
+  <a href="https://github.com/pislopcom"><picture><source srcset="img/pislop-banner-still.png" media="(prefers-reduced-motion:reduce)"><img src="img/pislop-banner.gif" width="468" height="60" alt="PiSlop on GitHub"></picture></a><br>
+  <p>Best viewed on a Mac. Last updated <time datetime="2026-12-30">30 December 2026</time>.<br>No cookies, no tracking, no taste.</p>
+</footer>
+
+<script>
+// The visit counter stays in this browser.
+let visits=1;
+try{visits=Math.min(999999,(parseInt(localStorage.getItem('visits'))||0)+1);localStorage.setItem('visits',visits)}catch{}
+const count=document.getElementById('count');
+count.innerHTML=[...String(visits).padStart(6,'0')].map(d=>`<b>${d}</b>`).join('');
+count.setAttribute('aria-label',`${visits} visit${visits===1?'':'s'}`);
+
+const $=id=>document.getElementById(id),root=document.documentElement,calm=matchMedia('(prefers-reduced-motion:reduce)');
+const more=$('more'),wipe=$('wipe'),slopped=$('slopped'),error=$('error');
+const levels=['This page still works.','Did something move?','That can’t be good.','Mega slop!!! Please don’t panic.','The page is completely slopped.'];
+const signs=[...document.querySelectorAll('.sign,.box:not(#slop)>h2,.box:not(#slop)>h3,header p')].map(e=>[e,e.textContent]);
+const parts=[...document.querySelectorAll('.sign,.box:not(#slop)')],any=n=>(Math.random()*2-1)*n;
+let level=0,timer;
+// One twitch. Never more than about two a second, as fast flicker can cause seizures.
+function twitch(power){
+  $('noise').setAttribute('seed',Math.ceil(Math.random()*999));
+  $('shift').setAttribute('scale',power*22);
+  $('red').setAttribute('dx',-power*1.6);$('cyan').setAttribute('dx',power*1.6);
+  for(const e of parts){const hit=Math.random()<level*.2;e.style.setProperty('--x',hit?any(power*7)+'px':'0px');e.style.setProperty('--k',hit?any(power*1.1)+'deg':'0deg')}
+  for(const [e,t] of signs)e.textContent=level<2?t:[...t].map(c=>c!==' '&&Math.random()<(level-1)*.11?'▓▒░█#%&?π'[Math.random()*9|0]:c).join('');
+}
+function run(burst){
+  clearTimeout(timer);
+  if(!level)return;
+  twitch(burst?level*1.6:level*(Math.random()<.4?1:.35));
+  if(!calm.matches)timer=setTimeout(run,burst?550:700+Math.random()*1600,burst>1?burst-1:0);
+}
+function show(){
+  slopped.textContent=levels[level];wipe.hidden=!level;more.disabled=level===levels.length-1;error.hidden=!more.disabled;
+  root.classList.toggle('glitch',level>0);
+}
+function fix(){
+  clearTimeout(timer);level=0;show();
+  for(const e of parts){e.style.removeProperty('--x');e.style.removeProperty('--k')}
+  for(const [e,t] of signs)e.textContent=t;
+  more.focus({preventScroll:true});
+}
+more.onclick=()=>{level++;show();run(3);if(!error.hidden)$('ok').focus()};
+wipe.onclick=$('ok').onclick=fix;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&level)fix()});
+</script>
+</body>
+</html>
