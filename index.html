@@ -23,7 +23,7 @@ const THEMES={
   device:['Device','<path fill="#000" d="M1 0h14v1h-14zM1 1h1v1h-1zM14 1h1v1h-1zM1 2h1v1h-1zM3 2h10v1h-10zM14 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM3 8h10v1h-10zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h14v1h-14zM5 11h1v1h-1zM10 11h1v1h-1zM2 12h12v1h-12zM1 13h1v1h-1zM14 13h1v1h-1zM1 14h1v1h-1zM14 14h1v1h-1zM1 15h14v1h-14z"/><path fill="#dcdcdc" d="M2 1h12v1h-12zM2 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h9v1h-9zM12 9h2v1h-2zM6 11h4v1h-4zM2 13h12v1h-12zM2 14h1v1h-1zM4 14h1v1h-1zM6 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h2v1h-2z"/><path fill="#0a0ac8" d="M4 3h8v1h-8zM4 4h1v1h-1zM7 4h5v1h-5zM4 5h1v1h-1zM6 5h6v1h-6zM4 6h8v1h-8zM4 7h8v1h-8z"/><path fill="#fff" d="M5 4h2v1h-2zM5 5h1v1h-1zM3 14h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM11 14h1v1h-1z"/><path fill="#00a000" d="M11 9h1v1h-1z"/>'],
 };
 const THEME_ORDER=Object.keys(THEMES);
-let theme='light';
+let theme='device';
 try{const saved=localStorage.getItem('theme');if(THEMES[saved])theme=saved}catch{}
 const afterTheme=()=>THEME_ORDER[(THEME_ORDER.indexOf(theme)+1)%THEME_ORDER.length];
 function showTheme(){

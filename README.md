@@ -5,7 +5,7 @@
 The website of PiSlop: one page, `index.html`, with its pictures in `img`. No build step, no dependencies, and nothing is
 loaded from other servers. Open the file in a browser to see it.
 
-- Light is a blue sky, dark is outer space. The button at the top right goes from Light to Dark to Device.
+- Light is a blue sky, dark is outer space. It starts with the one your device uses. The button at the top right goes from Light to Dark to Device.
 - "Add more slop" breaks the page in four steps. "Fix the page", OK or Escape repairs it.
 - The visit counter and the theme are only kept in the visitor's own browser.
 - With reduced motion turned on, the text doesn't scroll, the banners stand still and the glitch doesn't move.
