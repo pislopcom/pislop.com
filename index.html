@@ -117,6 +117,33 @@ footer p{display:inline-block;margin:12px 0 0;padding:5px 14px;background:var(--
 @media(max-width:520px){.app{grid-template-columns:72px minmax(0,1fr);gap:12px}.pair{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.ticker{white-space:normal;padding:0 10px}.ticker span{padding:0;animation:none}}
 </style>
+<style>
+/* Linux. The body clips tilted boxes itself, or phones would widen the page. */
+html{overflow-x:hidden}body{overflow-x:clip}
+.os{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin-top:16px}
+.os [aria-pressed=true]{border-style:inset;background:#ffd800}
+header .os p{flex-basis:100%;margin:0;padding:0;border:0;background:none;color:var(--ink)}
+header .os p:empty{display:none}
+.os p span{display:inline-block;padding:2px 12px;background:var(--paper);border:2px inset var(--hi);font:400 17px/1.4 "Times New Roman",Times,serif}
+.box{position:relative}
+.px{display:block;position:absolute;pointer-events:none}
+.box>.px{right:8px;top:4px}
+header>.px{top:16px}header>.px.r{right:12%}
+.tree{position:absolute;left:max(12px,calc(50% - 470px));bottom:-4px;z-index:3;width:clamp(110px,17vw,170px);pointer-events:none}
+.tree svg{width:100%;height:auto}.tree .top{position:relative;transform-origin:50% 88%}.tree .stump{left:0;top:0}
+.tree .top>svg:first-child{position:static}
+.tree .fruit{width:16%;translate:-50% -50%}.tree .guest{width:34%;left:33%;bottom:10%}
+#fallen{position:absolute;left:0;top:0;z-index:11;pointer-events:none}
+#flock{position:fixed;inset:0;z-index:12;overflow:hidden;pointer-events:none}
+#flock .px{left:0;top:0;will-change:transform}
+#flock i{position:absolute;width:7px;height:7px}
+.hit{transition:rotate .25s,translate .25s}
+#stop{position:fixed;left:50%;bottom:16px;translate:-50% 0;z-index:16}
+.penguins .row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}
+.penguins .row .px{position:static}
+.penguins li{margin-bottom:8px}
+@media(max-width:920px){header>.px:not(.ground){display:none}.tree{position:relative;left:auto;bottom:auto;width:130px;margin:12px auto -14px}}
+</style>
 </head>
 <body id="top">
 <button type="button" class="theme-switch"></button>
@@ -260,6 +287,229 @@ function fix(){
 more.onclick=()=>{level++;show();run(3);if(!error.hidden)$('ok').focus()};
 wipe.onclick=$('ok').onclick=fix;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&level)fix()});
+</script>
+<script>
+{
+// Pixel drawings. Every filled pixel gets a pale edge, so they also stand out in outer space. An underscore stays empty, without an edge.
+const INK={K:'#15152b',W:'#fff',Y:'#ff9d00',B:'#4a4a78',R:'#e8102e',H:'#ff8a98',G:'#1f9d3a',T:'#6b3a12',L:'#3fc455',D:'#157a2c',S:'#aebccb',N:'#8a5020'};
+const ART={
+walk:['.....KKKK......','....KKKKKK.....','.RRRRRRRRRR....','....KKKWWK.....','....KKKWKKYYY..','....KKKWWKYY...','....KKKKKK.....','...KKKKWWWW....','..KKKKWWWWWW...','..KKBKWWWWWW...','..KKBBKWWWWW...','..KKKBKWWWWW...','...KKKWWWWWW...','.KKKKKKWWWW....','....YY...YY....','....YYY..YYY...'],
+sit:['.....KKKKKK....','....KKKKKKKK...','....KWWKKWWK...','....KWKKKKWK...','....KWWYYWWK...','....KKYYYYKK...','...KKWWWWWWKK..','..KKWWWWWWWWKK.','..KKWWWWWWWWKK.','..KKWWWWWWWWKK.','..KKWWWWWWWWKK.','...KWWWWWWWWK..','...KKWWWWWWKK..','..YYYYY..YYYYY.','..YYYYY..YYYYY.'],
+apple:['......T.GG..','.....TTGG...','..RRRRTRRR..','.RRRRRRRRRR.','RRHHRRRRRRRR','RRHRRRRRRRRR','RRRRRRRRRRRR','RRRRRRRRRRRR','.RRRRRRRRRR.','.RRRRRRRRRR.','..RRR..RRR..'],
+mush:['............','............','............','............','............','............','............','.....T......','....TT..R...','.RRRRRHRRRR.','RRRHRRRRRRRR']};
+ART.step=[...ART.walk.slice(0,14),'.....YYYYY.....','.....YYYYYY....'];
+// Two of them carry an axe: [x, y, width, height, color] on a larger picture.
+const paint=(rows,rects)=>{const g=rows.map(l=>[...l]);for(const [x,y,w,h,c] of rects)for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)g[j][i]=c;return g.map(l=>l.join(''))};
+const roomy=a=>[...Array(4).fill('.'.repeat(25)),...a.map(l=>'.....'+l.padEnd(20,'.'))];
+const UP=[[17,12,1,2,'N'],[18,9,1,3,'N'],[19,6,1,3,'N'],[20,2,1,4,'N'],[21,2,3,3,'S'],[24,1,1,5,'S']],DOWN=[[16,14,8,1,'N'],[21,15,3,2,'S'],[20,17,5,1,'S']];
+ART.axe=paint(roomy(ART.walk),UP);ART.axestep=paint(roomy(ART.step),UP);ART.chop=paint(roomy(ART.walk),DOWN);
+// The apple tree: round clumps of leaves on a trunk. The cut is at row 32 of 36.
+{
+  const clumps=[[15,8,8],[8,13,7],[22,13,7],[15,17,8],[9,19,5],[21,19,5]],rows=[];
+  for(let y=0;y<36;y++){let l='';for(let x=0;x<30;x++){
+    const c=clumps.filter(([a,b,q])=>(x+.5-a)**2+(y+.5-b)**2<q*q);
+    l+=c.length?c.some(([a,b,q])=>(x+.5-a+q*.35)**2+(y+.5-b+q*.4)**2<q*q*.16)?'L':c.every(([a,b,q])=>y-b>q*.5)?'D':'G':y>=22&&x>=13&&x<17?x<15?'N':'T':'.';
+  }rows.push(l)}
+  const none='.'.repeat(30);
+  const gap='_'.repeat(30);
+  ART.tree=rows.map((l,y)=>y<32?l:y===32?gap:none);
+  ART.stump=paint(rows.map((l,y)=>y<31?none:y===31?gap:l),[[12,34,6,2,'T']]);
+}
+const FRUIT=[[50,12],[27,27],[68,24],[46,36],[22,47],[74,47]];
+function draw(name,size,extra=''){
+  const a=ART[name],w=a[0].length,h=a.length,at=(x,y)=>a[y]?.[x]&&!'._'.includes(a[y][x]);let s='';
+  for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++){
+    const c=at(x,y)?INK[a[y][x]]:a[y]?.[x]==='_'?0:at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)?'#e8f4ff':0;
+    if(c)s+=`<path fill="${c}" d="M${x} ${y}h1v1h-1z"/>`;
+  }
+  return `<svg class="px ${extra}" width="${(w+2)*size}" height="${(h+2)*size}" viewBox="-1 -1 ${w+2} ${h+2}" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
+}
+const make=html=>{const t=document.createElement('template');t.innerHTML=html;return t.content.firstElementChild};
+const all=s=>[...document.querySelectorAll(s)],pick=a=>a[Math.random()*a.length|0],wild=n=>(Math.random()*2-1)*n;
+
+const head=document.querySelector('header');
+const os=make('<div class="os"><button class="btn" type="button" aria-pressed="true">Mac</button><button class="btn" type="button" aria-pressed="false">Linux</button><p role="status"></p></div>');
+head.append(os);
+const [mac,linux,status]=os.children,say=t=>{status.innerHTML=t?`<span>${t}</span>`:''};
+// Each apple has a place, where a penguin sits down later.
+const places=[...all('.box').filter(e=>e.querySelector(':scope>h2,:scope>h3')).map(e=>({e})),{e:head,side:'r'},
+  // These don't turn into penguins: in the corner of each app, in the sky and on the ground across from the tree.
+  ...all('.box:has(>.app)').flatMap(e=>[14,50].map(x=>({e,extra:`top:auto;bottom:12px;right:${x}px`}))),
+  ...['left:5%;top:24px','left:17%;top:70px','right:4%;top:120px','right:10%;top:200px'].map(extra=>({e:head,extra,side:'sky'})),
+  ...[0,34,68,102].map(x=>({e:head,side:'ground',extra:`top:auto;bottom:${-2+x%4}px;right:calc(max(12px,50% - 455px) + ${x}px)`})),
+  {e:head,side:'ground',extra:'top:auto;bottom:22px;right:calc(max(12px,50% - 455px) + 17px)'}];
+let apples=[],tree,fallen,layer,stop,frame,mode='mac',lastTear=0,tearing;
+function plant(){
+  for(const {e} of places)for(const old of e.querySelectorAll(':scope>.px'))old.remove();
+  apples=places.map(({e,side='',extra=''})=>{
+    const size=side==='r'?4:side==='sky'?3:extra?2.25:2,a=make(draw('apple',size,side));a.style.cssText=extra;e.append(a);
+    return {a,e,side,size,extra,whole:true};
+  });
+  grow();
+}
+function grow(){
+  tree?.el.remove();
+  const el=make(`<div class="tree" aria-hidden="true"><div class="top">${draw('tree',5)}</div>${draw('stump',5,'stump')}</div>`),top=el.firstElementChild;
+  const fruit=FRUIT.map(([x,y])=>{const a=make(draw('apple',2,'fruit'));a.style.cssText=`left:${x}%;top:${y}%`;top.append(a);return a});
+  head.append(el);tree={el,top,fruit,hits:0,up:true};
+}
+// An apple from the tree bounces to a place on the page, where the penguins can get it.
+function drop(a,spread){
+  const r=a.getBoundingClientRect();a.remove();
+  const x=r.left+r.width/2,y=r.top+r.height/2;
+  const to=x+wild(spread),tx=to>20&&to<innerWidth-50?to:20+Math.random()*(innerWidth-70),ty=Math.min(innerHeight-50,Math.max(y+60,tree.el.getBoundingClientRect().bottom-20)+Math.random()*Math.min(420,spread));
+  const n=make(draw('apple',2.5)),p={a:n,side:'',size:2.5,whole:false,loose:true};
+  n.style.cssText=`left:${tx+scrollX}px;top:${ty+scrollY}px`;fallen.append(n);apples.push(p);
+  const at=(k,h,o)=>({transform:`translate(${(x-tx)*(1-k)}px,${h}px) rotate(${k*360}deg)`,offset:o,easing:h?'ease-in':'ease-out'});
+  n.animate([at(0,y-ty,0),at(.55,0,.5),at(.8,-45,.7),at(.93,0,.87),at(.97,-12,.94),at(1,0,1)],{duration:900+Math.random()*500}).onfinish=()=>p.whole=true;
+}
+function chop(x,y){
+  if(!tree.up)return;
+  tree.hits++;bits(x,y,['#8a5020','#6b3a12','#3fc455']);
+  if(tree.hits<12){
+    tree.top.animate([{rotate:'0deg'},{rotate:'3deg'},{rotate:'-2deg'},{rotate:'0deg'}],{duration:260});
+    if(tree.hits%6===0)drop(tree.fruit.pop(),160);
+    return;
+  }
+  tree.up=false;
+  tree.top.animate([{rotate:'0deg'},{rotate:'86deg',offset:.75,easing:'ease-out'},{rotate:'80deg',offset:.87,easing:'ease-in'},{rotate:'86deg'}],{duration:1300,easing:'ease-in',fill:'forwards'});
+  const felled=tree;
+  setTimeout(()=>{
+    if(mode!=='chaos'||tree!==felled)return;
+    const r=tree.top.getBoundingClientRect();
+    for(let i=0;i<4;i++)bits(r.left+r.width*Math.random(),r.top+r.height/2,['#3fc455','#1f9d3a','#157a2c']);
+    for(const a of tree.fruit.splice(0)){for(let i=0;i<3;i++){const twin=a.cloneNode(true);a.after(twin);drop(twin,innerWidth*.8)}a.remove()}
+  },950);
+}
+// Large things only tilt a little; small ones fall over.
+const LARGE='main .box,aside .box,.ticker,.sign,header>p,h1,footer p',SMALL='.app img,.app .btn,.digits b,.new,.box>h2,.box>h3,aside img,.pair img,footer img';
+const things=()=>[...all(LARGE).map(e=>[e,4,16]),...all(SMALL).map(e=>[e,38,26])].filter(([e])=>!e.closest('.penguins'));
+const seen=e=>{const r=e.getBoundingClientRect();return r.width&&r.bottom>30&&r.top<innerHeight-30?r:null};
+
+function bits(x,y,colors){
+  for(let i=0;i<8;i++){
+    const b=document.createElement('i');b.style.cssText=`left:${x}px;top:${y}px;background:${pick(colors)}`;layer.append(b);
+    b.animate([{transform:'none'},{transform:`translate(${wild(50)}px,${-20-Math.random()*50}px)`,easing:'ease-in'},{transform:`translate(${wild(90)}px,${innerHeight-y+20}px)`}],{duration:900+Math.random()*500}).onfinish=()=>b.remove();
+  }
+}
+// One strip of glitch on one thing at a time, less than twice a second.
+function tear(e){
+  if(performance.now()-lastTear<900||e.matches('h1'))return;
+  lastTear=performance.now();
+  $('noise').setAttribute('seed',Math.ceil(Math.random()*999));$('shift').setAttribute('scale',40);$('red').setAttribute('dx',-4);$('cyan').setAttribute('dx',4);
+  e.style.filter='url(#tear)';tearing=e;setTimeout(()=>e.style.filter='',500);
+}
+function squash(p){p.whole=false;const n=make(draw('mush',p.size,p.side));n.style.cssText=p.a.style.cssText;p.a.replaceWith(n);p.a=n}
+function smash(t,x,y){
+  if(t.apple){if(t.apple.whole){squash(t.apple);bits(x,y,['#e8102e','#ff8a98','#1f9d3a'])}return}
+  const [e,turn,far]=t.thing;
+  e.classList.add('hit');e.style.rotate=wild(turn)+'deg';e.style.translate=`${wild(far)}px ${Math.random()*far}px`;
+  tear(e);bits(x,y,['#00e5ff','#ff1744','#c0c0c0','#ffd800']);
+}
+function aim(p){
+  const near=apples.filter(a=>a.whole&&seen(a.a)),apple=near.length&&Math.random()<.7&&pick(near);
+  const thing=apple?null:pick(things().filter(([e])=>seen(e)));
+  p.t=apple?{apple}:thing?{thing}:null;p.fx=.15+Math.random()*.7;p.fy=.1+Math.random()*.5;
+}
+function release(){
+  const W=innerWidth,from=linux.getBoundingClientRect(),n=W<720?8:16;
+  return Array.from({length:n},(_,i)=>{
+    const axe=i<2,size=axe?W<720?2.5:3.5:W<720?2.5:2.5+Math.random()*1.5;
+    const looks=(axe?['axe','axestep','chop']:['walk','step']).map(n=>make(draw(n,size)));
+    layer.append(...looks);
+    const p={looks,axe,side:i?1:-1,w:size*(axe?27:17),h:size*(axe?22:18),x:from.left+wild(20),y:from.top,speed:230+Math.random()*190,wait:i*.14,walked:0,dir:1};
+    aim(p);return p;
+  });
+}
+function chaos(){
+  const flock=release(),start=performance.now();let last=start;
+  const tick=now=>{
+    const dt=Math.min(.05,(now-last)/1000);last=now;
+    const leaving=now-start>16500;
+    for(const p of flock){
+      if((p.wait-=dt)>0){place(p,p.out);continue}
+      p.out=true;
+      let tx,ty;
+      if(leaving){tx=p.x<innerWidth/2?-120:innerWidth+120;ty=p.y}
+      else if(p.axe&&tree.up&&seen(tree.el)){
+        // One on each side of the trunk, taking turns.
+        const r=tree.el.getBoundingClientRect(),cut=r.top+r.height*.88;
+        tx=r.left+r.width/2+p.side*p.w*.46;ty=cut-p.h*.15;
+        if(Math.hypot(tx-p.x,ty-p.y)<8){
+          p.x=tx;p.y=ty;p.dir=-p.side;p.walked=0;p.swing=(p.swing??(p.side>0?.3:0))+dt;
+          if(p.swing>.6){p.swing-=.6;chop(r.left+r.width/2,cut)}
+          place(p,1,p.swing<.2&&tree.hits?2:0);continue;
+        }
+      }
+      else{
+        const e=p.t&&(p.t.apple?p.t.apple.a:p.t.thing[0]),r=e&&seen(e);
+        if(!r||p.t.apple&&!p.t.apple.whole){aim(p);if(!p.t)p.wait=.3;place(p,1);continue}
+        tx=r.left+r.width*p.fx;ty=Math.max(40,Math.min(innerHeight-20,r.top+r.height*p.fy));
+      }
+      const dx=tx-p.x,dy=ty-p.y,d=Math.hypot(dx,dy),go=p.speed*dt*(leaving?1.6:1);
+      if(d<=go+4){if(!leaving&&p.t&&!(p.axe&&tree.up&&seen(tree.el))){smash(p.t,p.x,p.y);p.wait=.15+Math.random()*.35;aim(p)}}
+      else{p.x+=dx/d*go;p.y+=dy/d*go;p.walked+=go;if(Math.abs(dx)>3)p.dir=Math.sign(dx)}
+      place(p,1);
+    }
+    if(now-start>19000)settle();else frame=requestAnimationFrame(tick);
+  };
+  frame=requestAnimationFrame(tick);
+}
+function place(p,on,look=(p.walked/16|0)%2){
+  const t=`translate(${p.x-p.w/2}px,${p.y-p.h/2}px) rotate(${Math.sin(p.walked/14)*9}deg) scaleX(${p.dir})`;
+  p.looks.forEach((e,i)=>e.style.cssText=`transform:${t};visibility:${on&&i===look?'visible':'hidden'}`);
+}
+function repair(){
+  cancelAnimationFrame(frame);layer?.remove();fallen?.remove();stop?.remove();layer=fallen=stop=null;
+  apples=apples.filter(p=>!p.loose);
+  if(tearing)tearing.style.filter='';
+  for(const e of all('.hit')){e.style.rotate=e.style.translate='';setTimeout(()=>{if(mode!=='chaos')e.classList.remove('hit')},300)}
+  more.disabled=false;
+}
+// They have calmed down: a penguin where each apple was, and the Linux apps on top.
+function settle(){
+  const refocus=document.activeElement===stop;
+  repair();mode='calm';
+  for(const p of apples){if(p.extra){p.a.remove();continue}const n=make(draw('sit',p.side?4:1.75,p.side));p.a.replaceWith(n);p.a=n}
+  tree.up=false;tree.top.remove();tree.el.append(make(draw('sit',4,'guest')));tree.el.style.aspectRatio='32/38';
+  const box=make(`<section class="box penguins" id="linux" tabindex="-1"><h2>Linux apps</h2><div class="in">
+    <div class="row">${draw('sit',4).repeat(3)}</div>
+    <p><b>The penguins have calmed down.</b> They’re sorry about the apples. And the tree. These two run on Linux with Sway:</p>
+    <ul><li><a href="https://github.com/pislopcom/crowsnest/tree/main/linux">Crowsnest for Linux</a>: your whole computer in one window, and its figures in Waybar. Without alerts and the closed lid.</li>
+    <li><a href="https://github.com/pislopcom/launcher/tree/main/linux">Launcher for Linux</a>: go to any window with one key. An early version with only the list of windows.</li></ul>
+    <p>You build them yourself, with Rust. What else you need is on their pages.</p>
+<pre tabindex="0" aria-label="Commands for Linux">git clone https://github.com/pislopcom/crowsnest.git
+cd crowsnest/linux
+scripts/build.sh</pre>
+    <p>For Launcher, change <code>crowsnest</code> in both places to <code>launcher</code>. Then add it to your Sway or Waybar config, as its page explains.</p></div></section>`);
+  document.querySelector('main').prepend(box);
+  say('The penguins have calmed down.');
+  if(refocus)box.focus({preventScroll:true});
+}
+function begin(){
+  if(mode!=='mac')return;
+  if(level){fix();linux.focus({preventScroll:true})}
+  mac.setAttribute('aria-pressed','false');linux.setAttribute('aria-pressed','true');
+  if(calm.matches)return settle();
+  mode='chaos';more.disabled=true;say('Oh no. Who let them out?');
+  layer=make('<div id="flock" aria-hidden="true"></div>');
+  stop=make('<button class="btn" id="stop" type="button">Stop the penguins</button>');stop.onclick=settle;
+  fallen=make('<div id="fallen" aria-hidden="true"></div>');
+  document.body.append(fallen,layer,stop);chaos();
+}
+// Once the penguins are out, everything leads to the Linux apps. Only from there does Mac lead back.
+function end(){
+  if(mode==='chaos')return settle();
+  if(mode==='mac')return;
+  const refocus=document.activeElement?.closest('.penguins');
+  mode='mac';repair();$('linux')?.remove();plant();say('');
+  mac.setAttribute('aria-pressed','true');linux.setAttribute('aria-pressed','false');
+  if(refocus)mac.focus({preventScroll:true});
+}
+linux.onclick=begin;mac.onclick=end;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='chaos')settle()});
+plant();
+}
 </script>
 </body>
 </html>
